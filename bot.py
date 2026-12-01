@@ -23,6 +23,8 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 from typing import Any, Callable, Dict, List, Optional, Tuple
+from flask import Flask
+from threading import Thread
 
 import aiohttp
 from telegram import (
@@ -47,6 +49,33 @@ from telegram.ext import (
     filters,
 )
 
+
+app = Flask(__name__)
+
+@app.route("/")
+def home():
+    return "BMT ULTIMATE AI IS ONLINE!"
+
+@app.route("/health")
+def health():
+    return {"status": "online"}
+
+def run_flask():
+    port = int(os.environ.get("PORT", 10000))
+
+    app.run(
+        host="0.0.0.0",
+        port=port,
+        debug=False,
+        use_reloader=False
+    )
+
+def start_flask():
+    server = Thread(
+        target=run_flask,
+        daemon=True
+    )
+    server.start()
 # ==============================================================================
 # 1. CONFIGURATION & LOGGING
 # ==============================================================================
@@ -3111,7 +3140,7 @@ async def handle_text_messages(update: Update, context: ContextTypes.DEFAULT_TYP
             bio.name = "bmt_ai.png"
             await msg.reply_photo(
                 photo=InputFile(bio),
-                caption=f"🎨 <b>Prompt:</b> <i>{safe_html(text[:200])}</i>",
+                caption=f"🎨 <b>Prompt:</b> <i>{safe_html(text[:200])}\n\nCreator: @Unkonwn_BMT</i>",
                 parse_mode=ParseMode.HTML,
             )
             return
@@ -3263,9 +3292,17 @@ def build_application() -> Application:
 
 
 def main() -> None:
-    logger.info("Starting BMT ULTIMATE AI Background Worker...")
+    logger.info("Starting BMT ULTIMATE AI...")
+
+    # Start Flask Web Server
+    start_flask()
+
+    # Start Telegram Bot
     application = build_application()
-    application.run_polling(drop_pending_updates=True, allowed_updates=Update.ALL_TYPES)
+    application.run_polling(
+        drop_pending_updates=True,
+        allowed_updates=Update.ALL_TYPES
+    )
 
 
 if __name__ == "__main__":
